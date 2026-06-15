@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Chat de Suporte</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-pink-50 h-screen flex flex-col items-center justify-center p-4">
+
+  <div class="w-full max-w-md flex flex-col gap-3 relative">
+    
+    <div id="profile-selector" class="bg-white p-2 rounded-lg shadow flex gap-2 border border-pink-100">
+      <button id="btn-customer" onclick="setRole('customer')" class="flex-1 py-2 px-3 rounded text-sm font-semibold transition-all">
+        Cliente (Ana)
+      </button>
+      <button id="btn-agent" onclick="setRole('agent')" class="flex-1 py-2 px-3 rounded text-sm font-semibold transition-all">
+        Atendente (Carlos)
+      </button>
+    </div>
+
+    <div class="bg-white rounded-lg shadow-md overflow-hidden flex flex-col h-[500px] border border-whit-100">
+      
+      <div class="bg-pink-600 text-white p-4 flex justify-between items-center shadow-sm">
+        <div>
+          <h1 class="text-lg font-bold">Central de Atendimento</h1>
+          <p id="chat-participants" class="text-xs opacity-90 mt-0.5">Carregando participantes...</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="openHistoryModal()" class="bg-whit-700 hover:bg-whit-800 text-xs font-medium px-2.5 py-1 rounded transition-colors border border-whit-500">
+            🕛 Histórico
+          </button>
+          <span class="bg-white text-pink-600 text-xs font-bold px-2.5 py-1 rounded-full shadow-sm">
+            ATIVO
+          </span>
+        </div>
+      </div>
+
+      <div id="chat-messages" class="flex-1 p-4 overflow-y-auto space-y-3 bg-pink-50/30 flex flex-col">
+        </div>
+
+      <div class="p-3 bg-white border-t border-pink-100 flex gap-2">
+        <input id="msg-input" type="text" placeholder="Digite uma messaging..." class="flex-1 border border-pink-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-pink-500">
+        <button id="send-btn" class="bg-pink-600 text-white px-4 py-2 rounded-lg text-sm font-semibold hover:bg-pink-700 transition-colors shadow-sm">Enviar</button>
+      </div>
+    </div>
+
+    <div id="history-modal" class="hidden absolute inset-0 bg-pink-950/40 backdrop-blur-sm rounded-lg flex items-center justify-center p-4 z-50">
+      <div class="bg-white w-full max-w-sm rounded-lg shadow-xl p-4 flex flex-col max-h-[420px] border border-pink-100">
+        <div class="flex justify-between items-center border-b border-pink-100 pb-2 mb-3">
+          <div>
+            <h3 class="font-bold text-pink-800">Histórico de Mensagens</h3>
+            <p class="text-[10px] text-gray-400">Transcrição completa da conversa</p>
+          </div>
+          <button onclick="toggleHistoryModal(false)" class="text-pink-400 hover:text-pink-600 text-lg font-bold">&times;</button>
+        </div>
+        
+        <div id="history-log-container" class="flex-1 overflow-y-auto space-y-3 text-xs pr-1">
+          </div>
+        
+        <button onclick="toggleHistoryModal(false)" class="mt-4 bg-pink-600 text-white text-sm py-2 rounded font-medium hover:bg-pink-700 transition-colors">
+          Fechar Transcrição
+        </button>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    const orderId = 'order-101';
+    const messagesContainer = document.getElementById('chat-messages');
+    const participantsLabel = document.getElementById('chat-participants');
+    const msgInput = document.getElementById('msg-input');
+    const sendBtn = document.getElementById('send-btn');
+    
+  
+    let localChatData = null; 
+    let currentRole = 'customer';
+
+    function toggleHistoryModal(show) {
+      const modal = document.getElementById('history-modal');
+      if (show) {
+        modal.classList.remove('hidden');
+      } else {
+        modal.classList.add('hidden');
+      }
+    }
+
+   
+    function openHistoryModal() {
+      const logContainer = document.getElementById('history-log-container');
+      logContainer.innerHTML = '';
+
+      if (!localChatData || localChatData.messages.length === 0) {
+        logContainer.innerHTML = `<p class="text-gray-400 italic text-center py-4">Nenhuma mensagem enviada ainda.</p>`;
+        toggleHistoryModal(true);
+        return;
+      }
+
+      
+      localChatData.messages.forEach(msg => {
+        const logRow = document.createElement('div');
+        logRow.className = "p-2 rounded bg-gray-50 border-l-2 text-gray-700 flex flex-col gap-0.5";
+        
+        if (msg.sender === 'customer') {
+          logRow.classList.add('border-pink-500', 'bg-pink-50/20');
+          logRow.innerHTML = `<strong>[${msg.timestamp}] CLIENTE (Ana):</strong> <p class="text-gray-600">${msg.text}</p>`;
+        } else if (msg.sender === 'agent') {
+          logRow.classList.add('border-pink-800', 'bg-gray-100/50');
+          logRow.innerHTML = `<strong>[${msg.timestamp}] ATENDENTE (${localChatData.agent.name}):</strong> <p class="text-gray-600">${msg.text}</p>`;
+        } else {
+          logRow.classList.add('border-gray-400');
+          logRow.innerHTML = `<strong class="text-gray-500">[${msg.timestamp}] SISTEMA:</strong> <p class="italic text-gray-500">${msg.text}</p>`;
+        }
+        
+        logContainer.appendChild(logRow);
+      });
+
+      toggleHistoryModal(true);
+    }
+
+    function setRole(role) {
+      currentRole = role;
+      const btnCustomer = document.getElementById('btn-customer');
+      const btnAgent = document.getElementById('btn-agent');
+
+      if (role === 'customer') {
+        btnCustomer.className = "flex-1 py-2 px-3 rounded text-sm font-semibold bg-pink-600 text-white shadow";
+        btnAgent.className = "flex-1 py-2 px-3 rounded text-sm font-semibold bg-pink-50 text-pink-600 hover:bg-pink-100";
+        msgInput.placeholder = "Digite uma mensagem como Cliente...";
+      } else {
+        btnCustomer.className = "flex-1 py-2 px-3 rounded text-sm font-semibold bg-pink-50 text-pink-600 hover:bg-pink-100";
+        btnAgent.className = "flex-1 py-2 px-3 rounded text-sm font-semibold bg-pink-800 text-white shadow";
+        msgInput.placeholder = "Digite uma mensagem como Atendente...";
+      }
+    }
+
+    function renderChat(chat) {
+      participantsLabel.textContent = `Participantes: ${chat.customer.name} & ${chat.agent?.name || 'Suporte'}`;
+      messagesContainer.innerHTML = '';
+
+      chat.messages.forEach(msg => {
+        const div = document.createElement('div');
+        div.className = `max-w-[80%] rounded-lg p-3 text-sm shadow-sm `;
+        
+        if (msg.sender === 'customer') {
+          div.className += 'bg-pink-600 text-white self-end ml-auto';
+        } else if (msg.sender === 'agent') {
+          div.className += 'bg-white text-gray-800 border-l-4 border-pink-700 self-start mr-auto';
+        } else {
+          div.className += 'bg-pink-100 text-pink-800 text-center mx-auto my-2 w-full max-w-xs shadow-none';
+        }
+
+        const senderLabel = msg.sender === 'customer' ? 'CLIENTE' : msg.sender === 'agent' ? 'ATENDENTE' : 'SISTEMA';
+
+        div.innerHTML = `
+          <p class="font-bold text-[11px] opacity-75">${senderLabel}</p>
+          <p class="mt-0.5">${msg.text}</p>
+          <span class="text-[10px] block text-right mt-1 opacity-60">${msg.timestamp || ''}</span>
+        `;
+        messagesContainer.appendChild(div);
+      });
+      messagesContainer.scrollTop = messagesContainer.scrollHeight;
+    }
+
+    async function loadChat() {
+      try {
+        const res = await fetch(`/api/chats/${orderId}`);
+        if (!res.ok) throw new Error(`Erro na requisição: ${res.status}`);
+        
+        const chat = await res.json();
+        localChatData = chat; 
+        renderChat(chat);
+      } catch (error) {
+        console.error("Erro ao carregar o chat do servidor:", error);
+      }
+    }
+
+    async function sendMessage() {
+      const text = msgInput.value.trim();
+      if (!text) return;
+
+      try {
+        const res = await fetch(`/api/chats/${orderId}/messages`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ sender: currentRole, text })
+        });
+
+        if (res.ok) {
+          msgInput.value = '';
+          loadChat();
+        }
+      } catch (error) {
+        console.error("Erro ao enviar mensagem:", error);
+      }
+    }
+
+    sendBtn.addEventListener('click', sendMessage);
+    msgInput.addEventListener('keypress', (e) => { if (e.key === 'Enter') sendMessage(); });
+
+    setRole('customer');
+    loadChat();
+    
+    setInterval(loadChat, 2000);
+  </script>
+</body>
+</html>
